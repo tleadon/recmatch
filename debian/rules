@@ -1,0 +1,23 @@
+#!/usr/bin/make -f
+# debian/rules: the package build recipe, run by dpkg-buildpackage.
+# It is a Makefile; recipe lines must be indented with a tab.
+
+# Uncomment for a verbose build log while debugging the packaging.
+#export DH_VERBOSE = 1
+
+# Every target (build, binary, clean, ...) is handled by debhelper's dh,
+# using pybuild, which knows how to build and test a pyproject.toml project
+# for every supported Python 3 version.
+%:
+	dh $@ --buildsystem=pybuild
+
+# The man page is written in reStructuredText upstream. Generate the roff
+# version after the Python build; dh_installman picks it up through
+# debian/recmatch.manpages and dh_clean removes it through debian/clean.
+execute_after_dh_auto_build:
+	rst2man --strict docs/recmatch.1.rst recmatch.1
+
+# Install the upstream changelog as /usr/share/doc/recmatch/changelog.gz
+# (Debian Policy 12.7); its name is not one debhelper detects by itself.
+override_dh_installchangelogs:
+	dh_installchangelogs CHANGELOG.md

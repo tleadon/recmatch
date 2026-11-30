@@ -1,0 +1,34 @@
+Source: recmatch
+Section: utils
+Priority: optional
+Maintainer: Tito Leadon <ttleadon242@gmail.com>
+Rules-Requires-Root: no
+Build-Depends:
+ debhelper-compat (= 13),
+ dh-sequence-python3,
+ pybuild-plugin-pyproject,
+ python3-all,
+ python3-docutils,
+ python3-pytest <!nocheck>,
+ python3-setuptools,
+Standards-Version: 4.7.4
+Homepage: https://github.com/tleadon/recmatch
+Vcs-Browser: https://github.com/tleadon/recmatch
+Vcs-Git: https://github.com/tleadon/recmatch.git
+
+Package: recmatch
+Architecture: all
+Depends:
+ ${misc:Depends},
+ ${python3:Depends},
+Description: fuzzy-match person records between two CSV files
+ recmatch finds records in two CSV files that describe the same person,
+ even when names contain typos, accents, titles, a different word order or
+ a missing middle name, and when dates of birth are written in different
+ formats.
+ .
+ Only plausible pairs are compared, chosen by phonetic code and year of
+ birth. Each pair is scored with Jaro-Winkler name similarity and date
+ agreement, and records are paired one-to-one above a configurable
+ threshold. Results are written as CSV or JSON, together with a report of
+ unmatched records and their closest candidates.

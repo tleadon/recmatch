@@ -1,0 +1,8 @@
+Tests: upstream-unittests
+Depends:
+ python3-all,
+ @,
+
+Tests: match-synthetic
+Depends:
+ @,

@@ -1,0 +1,4 @@
+# The ITP ("Intent To Package") rule applies to new packages entering the
+# Debian archive. This package is published through a Launchpad PPA, so there
+# is no ITP bug to close.
+recmatch: initial-upload-closes-no-bugs

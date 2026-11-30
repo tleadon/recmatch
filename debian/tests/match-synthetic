@@ -1,0 +1,45 @@
+#!/bin/sh
+# End-to-end test of the installed /usr/bin/recmatch on synthetic data.
+set -eu
+
+data="$AUTOPKGTEST_TMP/data"
+# The generator reports progress on stderr; autopkgtest fails a test on any
+# stderr output, so send this expected message to stdout instead.
+python3 scripts/generate_synthetic.py --count 1000 --seed 7 --outdir "$data" 2>&1
+
+echo "=== version matches the package ==="
+upstream=$(dpkg-query --show --showformat='${Version}' recmatch | sed 's/-[^-]*$//')
+test "$(recmatch --version)" = "recmatch $upstream"
+
+echo "=== man page is installed ==="
+test -f /usr/share/man/man1/recmatch.1.gz
+
+echo "=== matching accuracy ==="
+recmatch "$data/left.csv" "$data/right.csv" \
+    --right-name first_name,last_name --right-date birth_date \
+    --output "$data/matches.csv" --unmatched "$data/unmatched.csv" --quiet
+python3 scripts/evaluate.py "$data/truth.csv" "$data/matches.csv" \
+    | tee "$data/score.txt"
+awk '$1 == "precision" && $2 < 0.98 { print "precision too low"; bad = 1 }
+     $1 == "recall"    && $2 < 0.95 { print "recall too low";    bad = 1 }
+     END { exit bad }' "$data/score.txt"
+
+echo "=== JSON output is valid ==="
+recmatch "$data/left.csv" "$data/right.csv" --format json --quiet \
+    --right-name first_name,last_name --right-date birth_date \
+    | python3 -c 'import json, sys; print(json.load(sys.stdin)["summary"])'
+
+echo "=== exit codes ==="
+status=0
+recmatch "$data/left.csv" "$data/nonexistent.csv" 2>/dev/null || status=$?
+test "$status" -eq 3
+status=0
+recmatch --threshold 7 a b 2>/dev/null || status=$?
+test "$status" -eq 2
+status=0
+recmatch "$data/left.csv" "$data/right.csv" --fail-on-unmatched --quiet \
+    --right-name first_name,last_name --right-date birth_date \
+    --output /dev/null || status=$?
+test "$status" -eq 1
+
+echo "all checks passed"

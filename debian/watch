@@ -1,0 +1,9 @@
+Version: 5
+
+# Track upstream release tags on GitHub and download the tag archive,
+# which unpacks to recmatch-<version>/ just like `git archive` does.
+Source: https://api.github.com/repos/tleadon/recmatch/git/matching-refs/tags/
+Matching-Pattern: https://api.github.com/repos/[^/]+/[^/]+/git/refs/tags/@ANY_VERSION@
+Download-Url-Mangle: s%api.github.com/repos/([^/]+/[^/]+)/git/refs/tags/@ANY_VERSION@%github.com/$1/archive/refs/tags/v$2.tar.gz%g
+Filename-Mangle: s%.*/@ANY_VERSION@%@PACKAGE@-$1.tar.gz%
+Search-Mode: plain

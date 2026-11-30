@@ -1,0 +1,10 @@
+# Files debhelper and dpkg generate during a build; `debian/rules clean`
+# removes them all.
+/.debhelper/
+/debhelper-build-stamp
+/files
+/*.debhelper
+/*.debhelper.log
+/*.substvars
+/recmatch/
+/tmp/

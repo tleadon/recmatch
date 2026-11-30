@@ -1,0 +1,14 @@
+#!/bin/sh
+# Run the upstream unit tests against the INSTALLED package, once for each
+# supported Python 3 version. The tests are copied out of the source tree so
+# that nothing from src/ can be imported by mistake.
+set -eu
+
+cp -r tests "$AUTOPKGTEST_TMP/"
+cd "$AUTOPKGTEST_TMP"
+
+for py in $(py3versions --supported); do
+    echo "=== $py ==="
+    "$py" -c 'import recmatch, sys; print("testing", recmatch.__file__)'
+    "$py" -m unittest discover --start-directory tests --verbose 2>&1
+done

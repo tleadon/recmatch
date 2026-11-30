@@ -1,0 +1,15 @@
+# Priority: optional and Rules-Requires-Root: no only became dpkg's defaults
+# in dpkg 1.22.13. Ubuntu 24.04 LTS ships dpkg 1.22.6 (checked with
+# rmadison), so both fields are kept explicit to build the same package there.
+recmatch source: redundant-priority-optional-field
+recmatch source: redundant-rules-requires-root-no-field
+
+# Upstream does not yet publish OpenPGP signatures for its releases, and
+# GitHub's generated tag archives cannot carry one. Revisit when releases are
+# signed.
+recmatch source: debian-watch-does-not-check-openpgp-signature
+
+# Filename-Mangle follows the GitHub example in debian-watch(5). Without it
+# the download is saved as "v0.1.0.tar.gz", a name every GitHub project
+# shares, instead of "recmatch-0.1.0.tar.gz".
+recmatch source: prefer-uscan-symlink
