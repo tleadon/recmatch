@@ -8,3 +8,6 @@ dist/
 
 # Generated man page
 /recmatch.1
+
+# pybuild work directory (Debian package builds)
+.pybuild/

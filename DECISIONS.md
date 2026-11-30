@@ -101,3 +101,111 @@ tests into the sdist. `MANIFEST.in` adds the docs, examples, scripts and
 changelog so an sdist can rebuild the man page and rerun everything.
 The man page is built with `rst2man --strict`, which turns docutils
 notices into errors; this caught a section title clash before release.
+
+## Phase 2: Debian packaging
+
+### D15. Packaging on its own branch (DEP-14), not on main
+
+The packaging lives on branch `debian/latest`, which starts from the
+`v0.1.0` tag and adds only `debian/`. Packaging releases are tagged
+`debian/<version>`, for example `debian/0.1.0-1`. New upstream releases are
+brought in by merging their tag (`v0.2.0`), never `main` itself. A second
+working tree (`git worktree add ../recmatch-packaging debian/latest`) keeps
+both branches checked out side by side.
+
+The first attempt put `debian/` on `main`. It broke as soon as `main` moved
+past the release: after DECISIONS.md was edited, `dpkg-source -b` refused to
+build because the tree no longer matched `recmatch_0.1.0.orig.tar.gz`
+("aborting due to unexpected upstream changes"). The 3.0 (quilt) format
+requires every difference from the orig tarball to be a recorded patch.
+Package 0.1.0-1 must describe the 0.1.0 release, not whatever `main` holds
+today, which is exactly what DEP-14 branches encode.
+
+`.gitattributes` on `main` still marks `debian/` as `export-ignore`, so
+release tarballs can never pick up packaging by accident.
+
+### D16. Orig tarball made from the tag with git archive
+
+`recmatch_0.1.0.orig.tar.gz` is `git archive --format=tar.gz
+--prefix=recmatch-0.1.0/ v0.1.0`, the same layout GitHub serves for
+`archive/refs/tags/v0.1.0.tar.gz`. Once the repository is public, compare
+its checksum with GitHub's download before the first upload, because after
+an upload the archive keeps that exact file for version 0.1.0 forever.
+
+### D17. File modes fixed and the unpublished tag moved
+
+Files written from Windows were committed as mode 755 because the WSL
+mount mask was wrong (`fmask=011`, now `fmask=133`). The v0.1.0 tag and the
+first orig tarball carried those modes. Since nothing had been published,
+the modes were fixed in a new commit and the tag was moved to it. A
+published tag must never be moved; the fix would then be a 0.1.1 release.
+
+### D18. debhelper compat 13
+
+`dh_assistant supported-compat-levels` on Ubuntu 26.04 reports 13 as the
+highest stable level; 14 and 15 are still experimental.
+
+### D19. dh-sequence-python3 instead of `dh $@ --with python3`
+
+Both add `dh_python3` to the build sequence. Declaring it as a
+Build-Depends is the form debhelper now recommends (debhelper(7),
+"Sequence addons"): tools can read it from `debian/control` without
+running the rules file.
+
+### D20. Standards-Version 4.7.4
+
+Lintian's policy data (`/usr/share/lintian/data/debian-policy/releases.json`)
+lists 4.7.4.1 as the newest release, 2026-03-31. The fourth number marks
+editorial changes only, so the field is 4.7.4.
+
+### D21. Python module installed publicly in dist-packages
+
+The Debian Python Policy prefers that programs keep private modules in
+`/usr/share/<package>` ("Programs shipping private modules"). recmatch is
+also usable as a library (`import recmatch`, `python3 -m recmatch`), and
+many Debian applications ship this way (for example httpie and black). A
+private install would need a custom launcher for no user benefit, so the
+module stays public. If it ever needs a separate library package, the name
+would be `python3-recmatch`.
+
+### D22. Version 0.1.0-1
+
+Upstream version `0.1.0`, Debian revision `1`. Ubuntu-only packages
+conventionally use `-0ubuntu1`, but this packaging is written to Debian
+standards and is distribution-neutral. PPA uploads add a `~ppaN` suffix
+(Phase 3), which sorts lower than the plain version.
+
+### D23. Man page generated at build time
+
+`debian/rules` runs `rst2man --strict` after the Python build, so the
+roff file always matches its source and is never committed. The cost is a
+build dependency on `python3-docutils`, which is in Ubuntu main.
+
+### D24. Lintian: two fixes, four justified overrides
+
+`lintian -EvIL +pedantic` reported six tags. Examples are now installed
+and the upstream changelog is installed as `changelog.gz` (Policy 12.7).
+The overrides, with reasons in the override files, are
+`initial-upload-closes-no-bugs` (no Debian ITP for a PPA package),
+`redundant-priority-optional-field` and
+`redundant-rules-requires-root-no-field` (defaults only since dpkg 1.22.13;
+`rmadison` shows Ubuntu 24.04 has dpkg 1.22.6),
+`debian-watch-does-not-check-openpgp-signature` (releases not yet signed)
+and `prefer-uscan-symlink` (Filename-Mangle follows debian-watch(5)).
+
+### D25. watch file version 5
+
+uscan(1) on Ubuntu 26.04 recommends the deb822-style version 5 format. The
+file follows the GitHub example in debian-watch(5) that downloads
+`archive/refs/tags/vX.tar.gz`, matching the orig tarball's layout.
+
+### D26. Clean builds with sbuild in unshare mode
+
+sbuild's `unshare` mode (its default) builds inside Linux user namespaces
+from a tarball made by `mmdebstrap --variant=buildd`, with no root, no
+schroot and no sudo. autopkgtest reuses the same tarball through
+`autopkgtest-virt-unshare`. Two quirks of this machine: mmdebstrap needed
+`zstd` installed to compress the tarball, and WSL leaks file descriptors
+3, 6 and 11 into new processes, which pushed apt's status descriptor past
+9, beyond what `dash` accepts. Closing them first (`exec 3>&- 6>&- 11>&-`)
+fixed it.
