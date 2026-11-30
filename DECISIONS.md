@@ -209,3 +209,21 @@ schroot and no sudo. autopkgtest reuses the same tarball through
 3, 6 and 11 into new processes, which pushed apt's status descriptor past
 9, beyond what `dash` accepts. Closing them first (`exec 3>&- 6>&- 11>&-`)
 fixed it.
+
+### D27. autopkgtest keeps the strict stderr rule
+
+The first sbuild run failed `match-synthetic` only because the data
+generator printed a progress line to stderr. The test now redirects that
+one expected message instead of declaring `Restrictions: allow-stderr`, so
+an unexpected warning (a Python deprecation, say) still fails the test.
+
+### D28. Container install test with Podman, not Docker
+
+Docker Desktop's engine answered every request with "500 Internal Server
+Error" during Phase 2. Rather than restart software that may run other
+containers, the install test uses rootless Podman inside Ubuntu with the
+same official `ubuntu:26.04` image. `scripts/test-deb-in-container.sh` uses
+podman when present and docker otherwise. It checks that apt resolves
+`python3` from `Depends`, that `.pyc` files are generated at install time,
+that the 48 upstream tests pass against the installed module, and that
+remove, purge and autoremove leave no file behind.
