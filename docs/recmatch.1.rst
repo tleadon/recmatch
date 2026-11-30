@@ -82,8 +82,8 @@ Matching
     whose year of birth contains a typo, at a cost that grows with the
     product of the file sizes.
 
-Output
-------
+Output control
+--------------
 
 -f {csv,json}, --format {csv,json}
     Output format.  Default: **csv**.

@@ -1,0 +1,8 @@
+# Files to include in the source distribution (sdist) beyond the Python
+# package itself, so that an sdist can rebuild the man page and run the tests.
+include CHANGELOG.md DECISIONS.md
+graft docs
+graft examples
+graft scripts
+graft tests
+global-exclude __pycache__ *.py[cod]
