@@ -89,6 +89,11 @@ Without blocking, 2,000 by 2,000 records took 160 seconds; with it, 1.5
 seconds, losing about 1% recall to typos in the year of birth.
 `--no-blocking` remains available.
 
+### D13. Toolchain: dput-ng instead of dput
+
+`ubuntu-dev-tools` depends on `dput-ng`, which declares `Conflicts: dput`,
+so apt refused to install both. `dput-ng` provides the same `dput` command.
+
 ### D14. Complete sdist via MANIFEST.in; strict man page build
 
 By default setuptools put only the Python package, README, LICENSE and
@@ -96,8 +101,3 @@ tests into the sdist. `MANIFEST.in` adds the docs, examples, scripts and
 changelog so an sdist can rebuild the man page and rerun everything.
 The man page is built with `rst2man --strict`, which turns docutils
 notices into errors; this caught a section title clash before release.
-
-### D13. Toolchain: dput-ng instead of dput
-
-`ubuntu-dev-tools` depends on `dput-ng`, which declares `Conflicts: dput`,
-so apt refused to install both. `dput-ng` provides the same `dput` command.

@@ -2,3 +2,7 @@
 # the repository is touched from Windows. Debian tools reject CRLF in
 # debian/ files and shell scripts.
 * text=auto eol=lf
+
+# Keep Debian packaging out of upstream release tarballs (git archive and
+# GitHub's tag downloads honour export-ignore).
+/debian export-ignore
