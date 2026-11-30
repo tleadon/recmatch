@@ -1,0 +1,4 @@
+# Always store and check out text files with Unix line endings, even when
+# the repository is touched from Windows. Debian tools reject CRLF in
+# debian/ files and shell scripts.
+* text=auto eol=lf

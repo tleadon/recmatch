@@ -1,0 +1,44 @@
+# Build definition for recmatch (PEP 517 / PEP 621).
+# Debian's pybuild reads this file through pybuild-plugin-pyproject.
+
+[build-system]
+# Floor matches what Ubuntu 26.04 ships (python3-setuptools 78.1.1);
+# 77 is the first release that understands the SPDX "license" string below.
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "recmatch"
+dynamic = ["version"]
+description = "Fuzzy-match person records between two CSV files"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+# No runtime dependencies: the standard library is enough.
+dependencies = []
+keywords = ["record linkage", "fuzzy matching", "deduplication", "csv"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Text Processing",
+    "Topic :: Utilities",
+]
+
+[project.urls]
+Homepage = "https://github.com/tleadon/recmatch"
+Issues = "https://github.com/tleadon/recmatch/issues"
+
+[project.scripts]
+# Creates the /usr/bin/recmatch launcher that calls recmatch.cli.main().
+recmatch = "recmatch.cli:main"
+
+[tool.setuptools.dynamic]
+# Single source of truth for the version: recmatch/__init__.py.
+version = { attr = "recmatch.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
