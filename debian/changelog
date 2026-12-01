@@ -1,3 +1,10 @@
+recmatch (0.1.0-1~ppa1) resolute; urgency=medium
+
+  * Upload to the recmatch PPA for Ubuntu 26.04 LTS; no changes from
+    0.1.0-1.
+
+ -- Tito Leadon <ttleadon242@gmail.com>  Tue, 01 Dec 2026 17:22:06 -0500
+
 recmatch (0.1.0-1) resolute; urgency=medium
 
   * Initial release.
