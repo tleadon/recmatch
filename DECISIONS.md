@@ -227,3 +227,23 @@ podman when present and docker otherwise. It checks that apt resolves
 `python3` from `Depends`, that `.pyc` files are generated at install time,
 that the 48 upstream tests pass against the installed module, and that
 remove, purge and autoremove leave no file behind.
+
+### D29. Real name as copyright holder; email only in Debian metadata
+
+Before the first upload, the copyright holder in every SPDX header became
+the author's real name, Tito Leadon, instead of the GitHub handle. The same
+name was added to `pyproject.toml` (`authors`) and to the man page
+(AUTHORS).
+A copyright notice names a person, and Debian's `copyright` file and
+`Maintainer` field conventionally carry real names.
+
+The email address appears only where Debian and Launchpad need it: the
+`Maintainer` field, the `debian/changelog` trailer and the OpenPGP key that
+signs uploads. All three must agree. `debsign` picks the signing key by the
+changelog address, and Launchpad accepts an upload only when it is signed
+by a key registered to the account. The GitHub noreply address could not
+serve, because Launchpad confirms a key by sending encrypted mail to it.
+
+The `v0.1.0` tag was moved to the commit that makes this change, and the
+orig tarball was regenerated. Neither had been pushed or uploaded anywhere,
+so no copy of the old tarball exists outside this machine.

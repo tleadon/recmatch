@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 tleadon
+# SPDX-FileCopyrightText: 2026 Tito Leadon
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """String, name and date similarity scores, all in the range 0.0 to 1.0."""

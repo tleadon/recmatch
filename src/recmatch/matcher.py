@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 tleadon
+# SPDX-FileCopyrightText: 2026 Tito Leadon
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """Score candidate pairs and choose a one-to-one set of matches."""

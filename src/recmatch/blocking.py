@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 tleadon
+# SPDX-FileCopyrightText: 2026 Tito Leadon
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """Blocking: choose which record pairs are worth comparing at all.

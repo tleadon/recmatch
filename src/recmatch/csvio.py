@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 tleadon
+# SPDX-FileCopyrightText: 2026 Tito Leadon
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """Reading input CSV files and writing CSV or JSON results."""

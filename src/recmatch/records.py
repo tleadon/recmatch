@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 tleadon
+# SPDX-FileCopyrightText: 2026 Tito Leadon
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """The Record type: one row of input, normalized once on load."""

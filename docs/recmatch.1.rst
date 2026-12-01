@@ -158,6 +158,11 @@ compared.  Use **--no-blocking** if that matters more than speed.
 
 Report bugs at https://github.com/tleadon/recmatch/issues
 
+AUTHORS
+=======
+
+Written by Tito Leadon.
+
 SEE ALSO
 ========
 
