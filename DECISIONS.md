@@ -247,3 +247,24 @@ serve, because Launchpad confirms a key by sending encrypted mail to it.
 The `v0.1.0` tag was moved to the commit that makes this change, and the
 orig tarball was regenerated. Neither had been pushed or uploaded anywhere,
 so no copy of the old tarball exists outside this machine.
+
+### D30. PPA uploads are 0.1.0-1~ppa1, built on their own branch
+
+The PPA gets version `0.1.0-1~ppa1`. Because `~` sorts before everything,
+dpkg orders it below `0.1.0-1`, so if Ubuntu itself ever ships 0.1.0-1,
+apt replaces the PPA build with the archive one. The entry is added with
+`dch -b`, which accepts a version lower than the entry below it, the same
+pattern `dch --bpo` uses for Debian backports. It lives on the branch
+`ppa/resolute`, so `debian/latest` keeps the plain 0.1.0-1 release.
+
+The source upload is built with `debuild -S -sa`. dpkg-genchanges(1)
+includes the orig tarball only when the upstream version differs from
+the previous changelog entry's. Here both are 0.1.0, so without `-sa`
+the first upload would arrive without the tarball, and Launchpad would
+reject it. Launchpad builds the binaries itself and does not accept
+.deb files ("Upload a package to a PPA" in the Launchpad manual).
+
+Building for more Ubuntu series later needs a distinct version per
+series, such as `0.1.0-1~ppa1~ubuntu24.04.1`, as the same Launchpad page
+advises. Use the series number rather than its codename, because
+codenames do not sort in release order.
