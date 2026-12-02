@@ -1,0 +1,119 @@
+# SPDX-FileCopyrightText: 2026 Tito Leadon
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Test recmatch, build its Debian package and check it with lintian on
+# every push and pull request. For a v* tag, also attach the .deb to the
+# GitHub release. The PPA upload stays a manual, signed step (DECISIONS.md).
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: >-
+          Release tag to build and attach to its GitHub release, for tags
+          made before this workflow existed (for example v0.1.0)
+        required: true
+
+# Least privilege: only the release job may write to the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tests on ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # The release the package targets, and the oldest supported LTS
+        # whose Python (3.12) meets requires-python >= 3.10.
+        image: ["ubuntu:26.04", "ubuntu:24.04"]
+    steps:
+      - name: Install Python and docutils from the Ubuntu archive
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends python3 python3-docutils
+      - uses: actions/checkout@v7
+      - name: Unit tests
+        run: PYTHONPATH=src python3 -m unittest discover -s tests -v
+      - name: Man page builds without warnings
+        run: rst2man --strict docs/recmatch.1.rst /tmp/recmatch.1
+
+  deb:
+    name: Debian package (${{ github.ref_type == 'tag' || inputs.tag && 'release' || 'snapshot' }})
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      # git must exist before checkout, or actions/checkout falls back to a
+      # tarball without history, tags or the debian/latest branch.
+      - name: Install packaging tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends \
+            ca-certificates git dpkg-dev devscripts lintian
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Fetch the packaging branch
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git fetch --no-tags origin debian/latest:refs/remotes/origin/debian/latest
+      - name: Build and lint
+        env:
+          # Inputs reach the shell only through the environment, never
+          # pasted into the script (GitHub's script-injection guidance).
+          DISPATCH_TAG: ${{ inputs.tag }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ] || [ -n "$DISPATCH_TAG" ]; then
+            scripts/ci-build-deb.sh release "$TAG"
+          else
+            scripts/ci-build-deb.sh snapshot
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: recmatch-deb
+          path: ci-out/
+          if-no-files-found: error
+
+  release:
+    name: Attach .deb to the GitHub release
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    needs: [test, deb]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: recmatch-deb
+          path: ci-out
+      - name: Create or update the release
+        run: |
+          version=${TAG#v}
+          # Release notes: this version's section of CHANGELOG.md.
+          awk -v v="$version" '$0 ~ "^## \[" v "\]" {on=1; next}
+                               /^## \[/ {on=0} on' CHANGELOG.md > notes.md
+          cd ci-out
+          sha256sum ./*.deb | sed 's| \./| |' > SHA256SUMS
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "recmatch $version" \
+              --notes-file ../notes.md
+          fi
+          gh release upload "$TAG" --clobber ./*.deb SHA256SUMS

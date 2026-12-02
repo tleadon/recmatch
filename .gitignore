@@ -11,3 +11,6 @@ dist/
 
 # pybuild work directory (Debian package builds)
 .pybuild/
+
+# CI build results (scripts/ci-build-deb.sh)
+/ci-out/

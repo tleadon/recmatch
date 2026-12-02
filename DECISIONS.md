@@ -268,3 +268,46 @@ Building for more Ubuntu series later needs a distinct version per
 series, such as `0.1.0-1~ppa1~ubuntu24.04.1`, as the same Launchpad page
 advises. Use the series number rather than its codename, because
 codenames do not sort in release order.
+
+### D31. CI builds the package from git; the PPA upload stays manual
+
+`.github/workflows/ci.yml` only decides when to run and where results go.
+The build itself is `scripts/ci-build-deb.sh`, so a CI failure can be
+reproduced locally with the same command. The script was tested by
+replaying the jobs in a fresh `ubuntu:26.04` container. It has two modes:
+
+- `snapshot`, for pushes and pull requests, packages `main`'s HEAD with
+  `debian/latest`'s packaging as `0.1.0+gitYYYYMMDD.SHA-1`. It shows early
+  when an upstream change breaks the packaging, which a build of the last
+  release would not.
+- `release vX.Y.Z` rebuilds a tag with its newest `debian/X.Y.Z-N` tag.
+  The orig tarball it produces is byte-identical to the one uploaded to
+  Launchpad.
+
+GitHub runs a tag's workflow from the tagged commit, and `v0.1.0`
+predates the workflow and can no longer move (its orig tarball is on
+Launchpad). A manual `workflow_dispatch` run with a tag input therefore
+builds releases from older tags. The workflow defaults to
+`contents: read`; only the release job gets `contents: write`. Inputs
+reach shell scripts through environment variables, never as `${{ }}`
+expressions inside `run:` (GitHub's script-injection guidance). Actions
+are pinned to major versions (`checkout@v7`, `upload-artifact@v7`,
+`download-artifact@v8`), the current ones on 2026-12-01. Pinning to
+commit SHAs would be stricter but harder to keep current.
+
+CI does not upload to the PPA. That would require a private signing key
+in GitHub's secrets, and the upload signature exists to show that a
+person approved the upload.
+
+### D32. CI fails on lintian errors and warnings only
+
+The CI build runs `lintian -I -E --fail-on error,warning`. Errors and
+warnings are Debian Policy problems and must block a merge or release.
+Info and experimental tags are printed in the log but do not fail the
+job. CI installs whatever lintian Ubuntu currently ships, and a newer
+lintian adding opinion-level tags should not turn the build red when
+nothing in recmatch has changed. The stricter `-EvIL +pedantic` remains
+the manual pre-release check (D24, D26). The first snapshot build already
+shows why: it reports `I: unused-override initial-upload-closes-no-bugs`,
+because a snapshot is not an initial upload. That is worth seeing, but
+not worth failing on.
