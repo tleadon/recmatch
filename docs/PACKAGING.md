@@ -265,6 +265,9 @@ stays manual.
    `CHANGELOG.md`, then commit and `git tag -a vX.Y.Z`.
 2. Create the orig tarball:
    `git archive --format=tar.gz --prefix=recmatch-X.Y.Z/ -o ../recmatch_X.Y.Z.orig.tar.gz vX.Y.Z`.
+   Always make it this way (D33). GitHub's download of the same tag has
+   identical files but different gzip bytes, so its checksum differs.
+   `uscan --report` is for detecting new releases.
 3. On `debian/latest`: merge the tag, then
    `dch -v X.Y.Z-1 "New upstream release."` and `dch -r -D resolute ""`.
 4. Build with `sbuild`. It must report lintian and autopkgtest as passing.
@@ -300,3 +303,7 @@ handled by the files above.
   noreply address cannot receive Launchpad's encrypted confirmation email.
 - **Once an orig tarball is uploaded, its release tag is frozen.** Before
   the first upload, tags could be moved freely; afterwards, never.
+- **Same content does not mean same checksum.** GitHub's tag tarball and
+  `git archive` contain the identical tar stream but compress it
+  differently. Archives compare checksums of the compressed file, so each
+  release needs one source of truth for its orig tarball.

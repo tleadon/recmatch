@@ -311,3 +311,20 @@ the manual pre-release check (D24, D26). The first snapshot build already
 shows why: it reports `I: unused-override initial-upload-closes-no-bugs`,
 because a snapshot is not an initial upload. That is worth seeing, but
 not worth failing on.
+
+### D33. The orig tarball comes from `git archive`, not GitHub's download
+
+Once the repository was public, GitHub's tag archive for v0.1.0 was
+compared with our orig tarball. The files, their modes and even the
+uncompressed tar stream are byte-identical, but the `.tar.gz` files are
+not (`bd676225...` vs `3d989136...`): GitHub compresses with its own gzip.
+Debian and Launchpad compare orig tarballs by the checksum of the
+compressed file, so one release must have one orig tarball.
+
+The orig tarball keeps coming from `git archive` of the signed release
+tag (D16). That is reproducible by anyone with the repository and is
+what CI's release build recreates. `uscan` and the watch file are used
+to *detect* new upstream releases (`uscan --report`), not to download the
+orig tarball for an upload. Downloading with uscan would produce a
+tarball with a different checksum, which Launchpad would reject for any
+version whose orig tarball it already has.
