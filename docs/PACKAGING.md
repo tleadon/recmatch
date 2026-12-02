@@ -307,3 +307,14 @@ handled by the files above.
   `git archive` contain the identical tar stream but compress it
   differently. Archives compare checksums of the compressed file, so each
   release needs one source of truth for its orig tarball.
+- **A local replay must match the real environment.** The release job's
+  notes extraction passed locally in an `ubuntu:26.04` container but
+  published an empty release body on GitHub. The container's `awk` is
+  mawk; the GitHub runner's is gawk, which reads `"\["` in a string as a
+  plain `[`. The fix compares plain strings with `index()`, and the job
+  now fails if the notes come out empty instead of publishing them.
+- **Release runs must not share a concurrency group with branch pushes.**
+  With one group per branch and `cancel-in-progress`, a push to `main`
+  cancelled a run while a release run was in progress. Release runs now
+  have their own group and are never cancelled.
+

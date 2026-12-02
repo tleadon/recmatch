@@ -23,9 +23,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to a branch or pull request cancels the older run. Release
+# runs (a v* tag, or a dispatched tag) get a group of their own and are never
+# cancelled, so a push to main cannot interrupt a release halfway through.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}-${{ inputs.tag || github.ref_type }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' && github.event_name != 'workflow_dispatch' }}
 
 jobs:
   test:
@@ -107,12 +110,19 @@ jobs:
       - name: Create or update the release
         run: |
           version=${TAG#v}
-          # Release notes: this version's section of CHANGELOG.md.
-          awk -v v="$version" '$0 ~ "^## \[" v "\]" {on=1; next}
-                               /^## \[/ {on=0} on' CHANGELOG.md > notes.md
+          # Release notes: this version's section of CHANGELOG.md. index()
+          # compares plain strings, so "[" needs no escaping; regex escapes
+          # differ between mawk and gawk.
+          awk -v h="## [$version]" 'index($0, h) == 1 {on=1; next}
+                                    index($0, "## [") == 1 {on=0} on' \
+            CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md \
+            || { echo "::error::No CHANGELOG.md section for $version"; exit 1; }
           cd ci-out
           sha256sum ./*.deb | sed 's| \./| |' > SHA256SUMS
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file ../notes.md
+          else
             gh release create "$TAG" --verify-tag --title "recmatch $version" \
               --notes-file ../notes.md
           fi
